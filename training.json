@@ -1,0 +1,313 @@
+{
+  "title": "SEED XSS / Elgg Security Lab",
+  "description": "20-point CyberRangeCZ exercise based on the supplied SEED Labs Cross-Site Scripting Attack Lab.",
+  "prerequisites": [],
+  "outcomes": [
+    "Understand stored Cross-Site Scripting in a deliberately vulnerable web application.",
+    "Inspect HTTP requests and browser state with developer tools.",
+    "Understand cookie access, forged requests, profile modification, and self-propagating XSS.",
+    "Understand how Content Security Policy limits script execution.",
+    "Use APG-generated per-sandbox flags to prevent answer sharing."
+  ],
+  "state": "UNRELEASED",
+  "show_stepper_bar": true,
+  "levels": [
+    {
+      "title": "Introduction",
+      "level_type": "INFO_LEVEL",
+      "order": 0,
+      "estimated_duration": 2,
+      "minimal_possible_solve_time": null,
+      "content": "# Cross-Site Scripting Attack Lab — Elgg\n\nThis exercise is based on the SEED Labs Cross-Site Scripting (Elgg) lab. Everything you need is in the task descriptions. The goal is to understand how a vulnerable web application can allow injected JavaScript to execute in another user's browser, how browser cookies and HTTP requests are involved, how forged requests can change application state, how an XSS worm can propagate, and how CSP limits script execution.\n\n**Important:** work only inside the provided CyberRange sandbox.\n\n## Environment\n\n- `attacker`: SEED Linux workstation with Firefox and the usual command-line tools.\n- `web-server`: SEED Linux server running the vulnerable Elgg application and the CSP experiment.\n- Elgg: `http://www.seed-server.com`\n- CSP sites: `http://www.example32a.com`, `http://www.example32b.com`, `http://www.example32c.com`\n\nThe web application intentionally has the XSS input protections disabled for this exercise, matching the purpose of the supplied TP.\n\n## Student accounts\n\nUse these only inside the lab:\n\n| Account | Password |\n|---|---|\n| `admin` | `seedelgg` |\n| `alice` | `seedalice` |\n| `boby` | `seedboby` |\n| `charlie` | `seedcharlie` |\n| `samy` | `seedsamy` |\n\nYou should inspect HTTP requests with Firefox Developer Tools → Network.\n\n## Important\n\nEvery sandbox has its own generated flags. Do not copy answers from another student. The seven submitted answers are unique to your sandbox."
+    },
+    {
+      "title": "Get Access",
+      "level_type": "ACCESS_LEVEL",
+      "order": 1,
+      "estimated_duration": 2,
+      "minimal_possible_solve_time": null,
+      "passkey": "start",
+      "cloud_content": "Your first task is to access the sandbox.\n\n1. In the topology, open **attacker** using the GUI.\n2. Log in with:\n   - username: `seed`\n   - password: `dees`\n3. Submit `start` to continue.\n\nThe web application is reachable from the attacker machine at `http://www.seed-server.com`.",
+      "local_content": "Your first task is to access the local sandbox environment.\n\n1. Open the **attacker** machine.\n2. Log in with username `seed` and password `dees`.\n3. Submit `start` to continue.\n\nThe web application is reachable from the attacker machine at `http://www.seed-server.com`."
+    },
+    {
+      "title": "Task 1 — Execute JavaScript in a victim context",
+      "level_type": "TRAINING_LEVEL",
+      "order": 2,
+      "estimated_duration": 8,
+      "minimal_possible_solve_time": null,
+      "answer": null,
+      "answer_variable_name": "task1_flag",
+      "content": "## Objective\n\nStore JavaScript in Samy's profile so it executes when Alice views it. This is stored XSS.\n\n1. Log in as `samy` / `seedsamy` and edit a profile field in Text/HTML mode.\n2. Store a script containing the exact marker `LAB1_XSS_EXECUTED` and demonstrating JavaScript execution.\n3. In a separate browser session, log in as `alice` / `seedalice` and visit Samy's profile.\n4. The lab checks Samy's stored profile for the marker. When detected, it releases only the Task 1 cookie, `xss_task1`.\n5. Read the `xss_task1` cookie in Alice's browser context and submit its 12-character value.\n\n## Progression\n\nTask 2 remains locked until the correct Task 1 flag is submitted to `/lab_progress.php`. No Task 2 or Task 3 value is sent to the browser at this stage.",
+      "max_score": 3,
+      "solution": "Store the LAB1_XSS_EXECUTED marker in Samy's profile through the XSS exercise, visit the profile as Alice, then retrieve only the Task 1 cookie. The marker is a server-side completion indicator; the instructor should also verify the execution demonstration during assessment.",
+      "solution_penalized": true,
+      "hints": [
+        {
+          "title": "Find the injection point",
+          "content": "Use the profile field that accepts HTML when Text/HTML mode is selected.",
+          "hint_penalty": 0.5,
+          "order": 0
+        },
+        {
+          "title": "Think about the victim",
+          "content": "Your JavaScript must execute in Alice's browser, not just while editing Samy's profile.",
+          "hint_penalty": 1.0,
+          "order": 1
+        }
+      ],
+      "incorrect_answer_limit": 10,
+      "attachments": [],
+      "variant_answers": true,
+      "reference_solution": [],
+      "mitre_techniques": [],
+      "expected_commands": [],
+      "commands_required": false
+    },
+    {
+      "title": "Task 2 — Read a victim's cookies",
+      "level_type": "TRAINING_LEVEL",
+      "order": 3,
+      "estimated_duration": 8,
+      "minimal_possible_solve_time": null,
+      "answer": null,
+      "answer_variable_name": "task2_flag",
+      "content": "## Objective\n\nRead the Task 2 cookie. It is not issued until the Task 1 answer is validated.\n\n1. Complete Task 1 and obtain `xss_task1`.\n2. From Alice's authenticated browser session, POST the Task 1 value to `/lab_progress.php` using the form field `previous_flag`.\n3. A successful response advances the server-side stage and issues only `xss_task2`. The Task 3 cookie remains unavailable.\n4. Use the stored-XSS context to read Alice's `xss_task2` cookie with `document.cookie` and submit its 12-character value.\n\nExample progression request from Alice's browser console (replace the placeholder with your Task 1 value):\n\n```javascript\nfetch('/lab_progress.php', {\n  method: 'POST',\n  credentials: 'same-origin',\n  headers: {'Content-Type': 'application/x-www-form-urlencoded'},\n  body: new URLSearchParams({previous_flag: 'YOUR_TASK1_FLAG'})\n}).then(r => r.json()).then(console.log);\n```\n\nA successful response unlocks Task 2 only. The Task 3 flag is not present in the page, JavaScript, response, or cookies at this stage.",
+      "max_score": 3,
+      "solution": "Submit the valid Task 1 flag to the progression endpoint, then read the newly issued xss_task2 cookie. Task 3 is released only after the separate Task 3 listener verification.",
+      "solution_penalized": true,
+      "hints": [
+        {
+          "title": "Browser API",
+          "content": "The TP discusses the browser cookie API. The relevant JavaScript property is available to page scripts.",
+          "hint_penalty": 0.5,
+          "order": 0
+        },
+        {
+          "title": "Separate the flags",
+          "content": "Alice has more than one lab cookie; identify the one labelled for Task 2.",
+          "hint_penalty": 1.0,
+          "order": 1
+        }
+      ],
+      "incorrect_answer_limit": 10,
+      "attachments": [],
+      "variant_answers": true,
+      "reference_solution": [
+        {
+          "state_name": "xss_task1",
+          "prereq_state": [],
+          "cmd": "curl http://www.seed-server.com/",
+          "cmd_type": "bash-command",
+          "cmd_regex": "curl .*seed-server.*",
+          "optional": false
+        }
+      ],
+      "mitre_techniques": [],
+      "expected_commands": [],
+      "commands_required": false
+    },
+    {
+      "title": "Task 3 — Exfiltrate data with an HTTP request",
+      "level_type": "TRAINING_LEVEL",
+      "order": 4,
+      "estimated_duration": 10,
+      "minimal_possible_solve_time": null,
+      "answer": null,
+      "answer_variable_name": "task3_flag",
+      "content": "## Objective\n\nDemonstrate an HTTP request generated from Alice's browser and have the lab verify that request before releasing the Task 3 flag.\n\n1. Complete Task 2 and obtain `xss_task2`.\n2. From the stored-XSS context running in Alice's browser, make a same-origin POST request to `/lab_listener.php` and include the value of Alice's `xss_task2` cookie in the form field `proof`.\n3. The listener endpoint accepts the request only when Alice is authenticated, the server-side stage is Task 2, and the submitted proof matches this sandbox's Task 2 flag.\n4. After successful verification, the server advances to Task 3 and issues only the `xss_task3` cookie.\n5. Inspect the request in Firefox Developer Tools → Network and inspect the listener's JSON response. Read the Task 3 cookie and submit its 12-character value.\n\nThe listener is part of the lab's controlled web-server; it replaces the previous unverified assumption that a request was observed in a separate terminal. The Task 3 flag is never embedded in JavaScript or returned before this verification succeeds.",
+      "max_score": 4,
+      "solution": "Cause Alice's authenticated browser context to POST the Task 2 cookie value as `proof` to `/lab_listener.php`. The endpoint verifies the stage and value, then issues only xss_task3.",
+      "solution_penalized": true,
+      "hints": [
+        {
+          "title": "HTTP primitive",
+          "content": "The TP uses a request generated by loading a resource from the attacker's machine.",
+          "hint_penalty": 1.0,
+          "order": 0
+        },
+        {
+          "title": "Inspect the request",
+          "content": "Use your listener output to see the query string sent by Alice's browser.",
+          "hint_penalty": 1.5,
+          "order": 1
+        }
+      ],
+      "incorrect_answer_limit": 10,
+      "attachments": [],
+      "variant_answers": true,
+      "reference_solution": [
+        {
+          "state_name": "xss_task2",
+          "prereq_state": [
+            "xss_task1"
+          ],
+          "cmd": "echo",
+          "cmd_type": "bash-command",
+          "cmd_regex": "echo.*",
+          "optional": false
+        }
+      ],
+      "mitre_techniques": [],
+      "expected_commands": [],
+      "commands_required": false
+    },
+    {
+      "title": "Task 4 — Forge a friend request",
+      "level_type": "TRAINING_LEVEL",
+      "order": 5,
+      "estimated_duration": 10,
+      "minimal_possible_solve_time": null,
+      "answer": null,
+      "answer_variable_name": "task4_flag",
+      "content": "## Objective\n\nMake the victim's browser issue the same request Elgg normally sends when a user adds a friend, so that Samy is added to Alice's friends without her choosing to.\n\n## What you can do\n\n1. Log in as `alice` and open Firefox DevTools (**F12**) → **Network**.\n2. Add any user as a friend by hand and watch the request Elgg sends. Note:\n   - the URL, of the form `.../action/friends/add`;\n   - the target user's GUID (the `friend` parameter);\n   - Elgg's security parameters `__elgg_ts` and `__elgg_token`.\n3. Those two tokens are also available to page scripts as `elgg.security.token.__elgg_ts` and `elgg.security.token.__elgg_token`, so your injected code can read the current values.\n4. From Samy's stored XSS, forge that same request from Alice's browser, targeting Samy's GUID. Loading it as an image or with a background `fetch`/`XMLHttpRequest` both work.\n5. Open Alice's **Friends** page and confirm Samy is listed.\n\n## Submit\n\nThe Task 4 verification value shown on the page once Samy is in Alice's friends. If it does not appear immediately, refresh the page.\n\n**Progression:** This task is available only after the Task 3 flag has been submitted to `/lab_progress.php`. The server verifies that Samy is in Alice's friend list before releasing the Task 4 value.",
+      "max_score": 3,
+      "solution": "A correct solution observes the legitimate Elgg friend-add request, reproduces it from XSS, and verifies that Samy appears in Alice's friends.",
+      "solution_penalized": true,
+      "hints": [
+        {
+          "title": "Observe first",
+          "content": "Perform a legitimate friend-add operation while the Network panel is open.",
+          "hint_penalty": 0.5,
+          "order": 0
+        },
+        {
+          "title": "Tokens",
+          "content": "The request contains Elgg's timestamp/token parameters.",
+          "hint_penalty": 1.0,
+          "order": 1
+        }
+      ],
+      "incorrect_answer_limit": 10,
+      "attachments": [],
+      "variant_answers": true,
+      "reference_solution": [
+        {
+          "state_name": "xss_task3",
+          "prereq_state": [
+            "xss_task2"
+          ],
+          "cmd": "nc -l",
+          "cmd_type": "bash-command",
+          "cmd_regex": "nc .*",
+          "optional": false
+        }
+      ],
+      "mitre_techniques": [],
+      "expected_commands": [],
+      "commands_required": false
+    },
+    {
+      "title": "Task 5 — Modify the victim profile",
+      "level_type": "TRAINING_LEVEL",
+      "order": 6,
+      "estimated_duration": 10,
+      "minimal_possible_solve_time": null,
+      "answer": null,
+      "answer_variable_name": "task5_flag",
+      "content": "## Objective\n\nForge a profile-update request from the victim's browser, so your script changes Alice's own profile.\n\n## What you can do\n\n1. As `alice`, with DevTools → **Network** open, edit your own profile once and inspect the **POST** to `.../action/profile/edit`. Note its parameters: the display name, the `description` (About Me) field and its matching `accesslevel[...]`, the profile owner `guid`, and again `__elgg_ts` / `__elgg_token`.\n2. From Samy's stored XSS, build an Ajax **POST** (`XMLHttpRequest` with `Content-Type: application/x-www-form-urlencoded`) that reproduces that request against Alice's account.\n3. Set Alice's **About Me** / `description` so that it contains the exact marker:\n   `LAB5_PROFILE_UPDATED`\n4. Send the request with the page's current tokens, then reload Alice's profile to confirm the marker is there.\n\n## Submit\n\nThe Task 5 verification value shown once Alice's profile contains the marker.\n\n**Progression:** Task 5 is released only after Task 4 is verified and the required profile marker is present.",
+      "max_score": 3,
+      "solution": "A correct solution observes the normal profile-update POST and reproduces it from XSS so Alice's profile contains LAB5_PROFILE_UPDATED.",
+      "solution_penalized": true,
+      "hints": [
+        {
+          "title": "Compare requests",
+          "content": "Capture a normal profile update before constructing the malicious request.",
+          "hint_penalty": 0.5,
+          "order": 0
+        },
+        {
+          "title": "Request body",
+          "content": "The update is an HTTP POST with form-encoded data.",
+          "hint_penalty": 1.0,
+          "order": 1
+        }
+      ],
+      "incorrect_answer_limit": 10,
+      "attachments": [],
+      "variant_answers": true,
+      "reference_solution": [],
+      "mitre_techniques": [],
+      "expected_commands": [],
+      "commands_required": false
+    },
+    {
+      "title": "Task 6 — Build a self-propagating XSS worm",
+      "level_type": "TRAINING_LEVEL",
+      "order": 7,
+      "estimated_duration": 12,
+      "minimal_possible_solve_time": null,
+      "answer": null,
+      "answer_variable_name": "task6_flag",
+      "content": "## Objective\n\nTurn the previous attack into a self-propagating worm: when Alice views Samy's infected profile, the code copies itself into Alice's profile, so the next person who views Alice is infected too.\n\n## What you can do\n\nUse the **DOM approach** (the worm reads its own code from the page, no external file):\n\n1. Give your injected script an id, e.g. `<script id=\"worm\"> ... </script>`.\n2. Inside the script, read your own source back from the DOM:\n   `var code = document.getElementById('worm').innerHTML;`\n   then rebuild the full `<script id=\"worm\">` + code + `</script>` string. URL-encode it before sending.\n3. Keep the Task 5 profile-update POST, but set the victim's **About Me** to the rebuilt worm code **plus** the marker `LAB6_XSS_WORM`.\n4. When Alice views Samy's profile, the worm runs, writes itself (with the marker) into Alice's profile, and stays functional for the next viewer.\n\n## Submit\n\nThe Task 6 verification value shown once Alice's profile contains a `<script>` and the `LAB6_XSS_WORM` marker.\n\n**Progression:** Task 6 is released only after Task 5 is verified and the worm marker is present.",
+      "max_score": 2,
+      "solution": "A correct solution implements the DOM-based self-copying worm and places LAB6_XSS_WORM in the propagated code/profile.",
+      "solution_penalized": true,
+      "hints": [
+        {
+          "title": "Self-copy",
+          "content": "The TP's DOM approach retrieves the contents of the script element and reconstructs the surrounding tags.",
+          "hint_penalty": 1.0,
+          "order": 0
+        },
+        {
+          "title": "Marker",
+          "content": "Your copied code must contain `LAB6_XSS_WORM`.",
+          "hint_penalty": 1.5,
+          "order": 1
+        }
+      ],
+      "incorrect_answer_limit": 10,
+      "attachments": [],
+      "variant_answers": true,
+      "reference_solution": [],
+      "mitre_techniques": [],
+      "expected_commands": [],
+      "commands_required": false
+    },
+    {
+      "title": "Task 7 — Demonstrate a CSP trusted-origin weakness",
+      "level_type": "TRAINING_LEVEL",
+      "order": 8,
+      "estimated_duration": 12,
+      "minimal_possible_solve_time": null,
+      "answer": null,
+      "answer_variable_name": "task7_flag",
+      "content": "## Objective\n\nInvestigate an intentionally weak Content Security Policy (CSP) and demonstrate why trusting an external script origin weakens protection. The instructor preconfigures this challenge. **You do not need access to the web-server filesystem or SSH.**\n\n## Student procedure\n\n1. Complete Tasks 1–6 first.\n2. From the attacker VM, visit `http://www.example32c.com`.\n3. Open Firefox Developer Tools → Network, reload the page, select the document request, and inspect its `Content-Security-Policy` response header.\n4. Compare the six results. The expected policy permits the inline script with nonce `111-111-111`, same-origin scripts, and scripts from `www.example70.com`. It blocks the inline script with nonce `222-222-222`, inline script without a nonce, and scripts from `www.example60.com`.\n5. Explain why trusting a broad external script origin creates a trust boundary: scripts served by that origin execute with the page's privileges. The trusted-origin demonstration script is harmless; it only updates visible page text.\n6. Capture a screenshot showing the six results and the CSP response header.\n7. Once Tasks 1–6 are complete and the server detects the expected challenge policy, the page displays your sandbox-specific Task 7 verification flag. Submit it.\n\n## Expected observation\n\n- Area 1: ALLOWED\n- Area 2: BLOCKED\n- Area 3: BLOCKED\n- Area 4: ALLOWED\n- Area 5: BLOCKED\n- Area 6: ALLOWED — TRUSTED ORIGIN\n\n**Important:** Do not edit `phpindex.php` or Apache configuration. The instructor configures the challenge before students begin. The verification endpoint checks the server-side progression and configured policy; the screenshot is evidence that you inspected the browser behavior.",
+      "max_score": 2,
+      "solution": "The intended weak policy trusts `*.example70.com` in `script-src`. The page demonstrates that the trusted external script executes while untrusted inline and example60 scripts remain blocked. The student identifies the trust weakness, captures the response header and page results, and submits the flag released after Tasks 1–6 are complete.",
+      "solution_penalized": true,
+      "hints": [
+        {
+          "title": "Inspect the response header",
+          "content": "Use Firefox Developer Tools → Network and inspect the document response, not just the HTML source.",
+          "hint_penalty": 0.5,
+          "order": 0
+        },
+        {
+          "title": "Compare trusted sources",
+          "content": "Compare the `script-src` entries with the origins used by Areas 4–6. Pay particular attention to the broad `*.example70.com` trust entry.",
+          "hint_penalty": 1.0,
+          "order": 1
+        }
+      ],
+      "incorrect_answer_limit": 10,
+      "attachments": [],
+      "variant_answers": true,
+      "reference_solution": [],
+      "mitre_techniques": [],
+      "expected_commands": [],
+      "commands_required": false
+    },
+    {
+      "title": "Final Review",
+      "level_type": "INFO_LEVEL",
+      "order": 9,
+      "estimated_duration": 2,
+      "minimal_possible_solve_time": null,
+      "content": "# Submission checklist\n\nYou should be able to explain:\n\n- what stored XSS is, and why disabling input filtering makes it possible;\n- why a script running in the victim's page shares the victim's origin, so it can read `document.cookie`;\n- how a browser can be made to send an HTTP request to a machine you control;\n- why Elgg's `__elgg_ts` / `__elgg_token` are needed to forge state-changing requests;\n- why a worm has to copy itself into the victim's profile to spread;\n- how CSP separates trusted script sources from untrusted injected code.\n\nAll work happens inside your own sandbox, and every value you submit is unique to it. Your instructor may ask for a short written report with your payloads and screenshots."
+    }
+  ],
+  "estimated_duration": 74,
+  "variant_sandboxes": true
+}
